@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-community"
+version = "0.1.0"
+description = "Local multi-agent software engineering office (Cursor-style structure + ECC rules) running on Ollama."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "AI Community" }]
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.5",
+    "typer>=0.12",
+    "rich>=13.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# Heavier orchestration + web/browser stack. The office runs without these
+# (built-in sequential orchestrator + stub web), but installing them unlocks
+# the full LangGraph graph and real web/browser research.
+web = [
+    "duckduckgo-search>=6.0",
+    "trafilatura>=1.8",
+]
+browser = [
+    "playwright>=1.44",
+]
+graph = [
+    "langgraph>=0.2",
+    "langchain-openai>=0.1",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+full = [
+    "ai-community[web,browser,graph,dev]",
+]
+
+[project.scripts]
+ai-office = "ai_community.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# UP (pyupgrade) is intentionally omitted: this project targets Python 3.9 and
+# uses typing.Dict/List generics that pydantic resolves at runtime.
+select = ["E", "F", "I", "W", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

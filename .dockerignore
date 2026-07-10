@@ -1,0 +1,37 @@
+# Git
+.git/
+.gitignore
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Runtime data (mounted as volumes in Docker)
+memory/
+artifacts/
+!artifacts/.gitkeep
+!artifacts/images/.gitkeep
+
+# Secrets
+.env
+*.key
+credentials.json
+
+# OS
+.DS_Store
+
+# IDE
+.cursor/
+
+# Large local test leftovers
+workspace/calc.py
+workspace/notes_*.md

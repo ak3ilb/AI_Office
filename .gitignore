@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Project runtime data
+memory/*.db
+memory/*.sqlite3
+*.sqlite3
+artifacts/plans/
+artifacts/*.md
+artifacts/**/*.png
+artifacts/**/*.jpg
+!artifacts/.gitkeep
+!artifacts/images/.gitkeep
+workspace/*
+!workspace/.gitkeep
+!workspace/README.md
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+
+# Secrets
+.env
+*.key
+credentials.json

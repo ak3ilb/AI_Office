@@ -1,0 +1,51 @@
+# Docker Compose model routing.
+# Ollama runs in the ``ollama`` service; browser tier-2 runs in ``browser``.
+
+hardware_profile:
+  chip: docker
+  ram_gb: 64
+  disk_phase: A
+
+ollama:
+  # Overridden at runtime by OLLAMA_BASE_URL (default below for compose network).
+  base_url: "http://ollama:11434"
+  request_timeout_seconds: 600
+  keep_alive: "10m"
+
+models:
+  coding: "qwen2.5-coder:7b"
+  research: "qwen3:8b"
+  reasoning: "deepseek-r1:14b"
+  scribe: "phi3.5:3.8b"
+  vision: "llava:7b"
+  # Image models may require GPU/native Metal; use text-only mockups in Docker if unavailable.
+  image: "x/flux2-klein:4b"
+
+role_models:
+  tech_lead: research
+  architect: research
+  researcher: research
+  developer: coding
+  reviewer: coding
+  qa: coding
+  designer: image
+  scribe: scribe
+
+concurrency:
+  max_loaded_llms: 2
+  parallel_agents: true
+
+web:
+  search_engine: duckduckgo
+  max_crawl_depth: 2
+  max_pages_per_task: 20
+  cache_ttl_hours: 24
+
+browser:
+  tier2_enabled: true
+  # Remote Playwright service (browser container). Overridden by BROWSER_SERVICE_URL.
+  service_url: "http://browser:8080"
+  tier3_cdp_port: 9222
+  headless: true
+  screenshot_on_navigate: true
+  timeout_seconds: 45

@@ -1,0 +1,58 @@
+# Deterministic hooks — enforcement, not prompt suggestions.
+# Profiles: minimal | standard | strict (set ecc_hook_profile in office.yaml).
+
+profiles:
+  minimal:
+    - web_health_check
+  standard:
+    - web_health_check
+    - search_first
+    - cite_before_claim
+    - citation_gate
+  strict:
+    - web_health_check
+    - search_first
+    - cite_before_claim
+    - read_before_write
+    - gateguard
+    - post_edit_lint
+    - verify_before_done
+    - citation_gate
+    - delete_approval
+
+hooks:
+  read_before_write:
+    trigger: pre_write        # write_file (existing) / patch_file
+    check: "target_file in state.files_read"
+    on_fail: "DENY: read the file first"
+
+  gateguard:
+    trigger: pre_first_mutation   # first write/shell per task for developer
+    require_facts: [importers, affected_apis, user_instruction]
+    on_fail: "DENY: present facts gathered via tools, then retry"
+
+  cite_before_claim:
+    trigger: pre_agent_output
+    roles: [researcher, architect]
+    check: "every finding has a source"
+    on_fail: "REVISE: drop uncited claims"
+
+  verify_before_done:
+    trigger: pre_delivery
+    check: "state.test_log present and exit_code == 0"
+    on_fail: "DENY: QA must run tests"
+
+  citation_gate:
+    trigger: post_review
+    check: "each finding has file, line, and failure_mode"
+    on_fail: "DROP finding"
+
+  post_edit_lint:
+    trigger: post_edit
+    action: "check_lints(changed_paths)"
+    on_fail: "block delivery if block_on_lint"
+
+  delete_approval:
+    trigger: pre_delete
+    check: "state.user_approved_delete or not strict_mode"
+    on_fail: "DENY: needs human approval"

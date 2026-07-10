@@ -1,0 +1,48 @@
+# Low-memory Docker profile — use when Docker Desktop RAM is limited (<10 GB).
+# All text roles share phi3.5:3.8b (~2.2 GB on disk, ~3 GB loaded).
+
+hardware_profile:
+  chip: docker
+  ram_gb: 8
+  disk_phase: lite
+
+ollama:
+  base_url: "http://ollama:11434"
+  request_timeout_seconds: 600
+  keep_alive: "10m"
+
+models:
+  coding: "phi3.5:3.8b"
+  research: "phi3.5:3.8b"
+  reasoning: "phi3.5:3.8b"
+  scribe: "phi3.5:3.8b"
+  vision: "phi3.5:3.8b"
+  image: "phi3.5:3.8b"
+
+role_models:
+  tech_lead: research
+  architect: research
+  researcher: research
+  developer: coding
+  reviewer: coding
+  qa: coding
+  designer: image
+  scribe: scribe
+
+concurrency:
+  max_loaded_llms: 1
+  parallel_agents: false
+
+web:
+  search_engine: duckduckgo
+  max_crawl_depth: 1
+  max_pages_per_task: 10
+  cache_ttl_hours: 24
+
+browser:
+  tier2_enabled: true
+  service_url: "http://browser:8080"
+  tier3_cdp_port: 9222
+  headless: true
+  screenshot_on_navigate: false
+  timeout_seconds: 45

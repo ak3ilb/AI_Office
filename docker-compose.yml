@@ -1,0 +1,109 @@
+# AI Office — Docker Compose (one stack, separate images per service)
+#
+# Services:
+#   ollama   — LLM inference (official image, persistent model volume)
+#   browser  — Playwright/Chromium for JS-heavy pages (tier-2 browse)
+#   office   — orchestrator CLI + agents + hooks + tools
+#   model-init — one-shot model pull (run manually)
+#
+# Quick start:
+#   cp .env.example .env
+#   docker compose up -d --build
+#   docker compose run --rm model-init
+#   docker compose run --rm office ai-office doctor
+#   docker compose run --rm office ai-office run "your task" --auto-approve
+
+name: ai-community
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-office-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      # Expose for host debugging only; office talks over the internal network.
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - ai-office-net
+
+  browser:
+    build:
+      context: .
+      dockerfile: docker/browser/Dockerfile
+    image: ai-community-browser:latest
+    container_name: ai-office-browser
+    restart: unless-stopped
+    networks:
+      - ai-office-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+
+  office:
+    build:
+      context: .
+      dockerfile: docker/office/Dockerfile
+    image: ai-community-office:latest
+    container_name: ai-office
+    profiles:
+      - cli
+    depends_on:
+      ollama:
+        condition: service_healthy
+      browser:
+        condition: service_healthy
+    environment:
+      AI_COMMUNITY_DOCKER: "1"
+      AI_COMMUNITY_MODELS_FILE: config/models.docker.yaml
+      OLLAMA_BASE_URL: http://ollama:11434
+      BROWSER_SERVICE_URL: http://browser:8080
+    volumes:
+      - ./workspace:/app/workspace
+      - ./artifacts:/app/artifacts
+      - ./memory:/app/memory
+      - ./config:/app/config:ro
+      # Optional: mount a target repo for the office to work on
+      # - ./projects/myapp:/app/workspace
+    working_dir: /app
+    stdin_open: true
+    tty: true
+    networks:
+      - ai-office-net
+
+  # Run once after first `docker compose up` to download models into ollama_data:
+  #   docker compose run --rm model-init
+  model-init:
+    image: curlimages/curl:8.7.1
+    container_name: ai-office-model-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODELS: ${OLLAMA_MODELS:-qwen2.5-coder:7b qwen3:8b phi3.5:3.8b}
+    volumes:
+      - ./docker/scripts/pull-models.sh:/pull-models.sh:ro
+    entrypoint: ["/bin/sh", "/pull-models.sh"]
+    networks:
+      - ai-office-net
+    profiles:
+      - init
+
+networks:
+  ai-office-net:
+    driver: bridge
+
+volumes:
+  ollama_data:
+    name: ai-office-ollama-data

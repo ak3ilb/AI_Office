@@ -1,0 +1,100 @@
+# AI office configuration: modes, safety, roles, hook profile.
+
+# Default interaction mode. Overridden by CLI subcommand (plan/execute/run).
+#   plan    -> read-only: research + architect only, no writes
+#   execute -> write allowed: developer + qa, requires approved plan
+mode: plan
+
+# ECC hook profile: minimal | standard | strict
+# strict enforces GateGuard, read-before-write, verify-before-done, delete approval.
+ecc_hook_profile: strict
+
+# Where agents are allowed to operate. All file tools are sandboxed here.
+# Relative to the project root unless absolute.
+workspace_dir: "workspace"
+
+# Artifacts (plans, reports, screenshots, images) live here.
+artifacts_dir: "artifacts"
+
+# SQLite state + audit trail.
+memory_dir: "memory"
+
+safety:
+  strict_mode: true            # delete + destructive shell need approval
+  block_on_lint: true          # lint errors block delivery
+  max_file_bytes: 2000000      # refuse to read/write files larger than this
+  protected_paths:             # never delete/overwrite these
+    - ".git"
+    - "ecc"
+    - "config"
+    - "pyproject.toml"
+    - "AGENTS.md"
+    - ".gitignore"
+
+limits:
+  max_review_rounds: 3
+  max_dev_iterations: 5
+  max_research_loops: 3
+  task_timeout_seconds: 1800
+
+# Shell allowlist: only commands whose first token matches are permitted.
+shell_allowlist:
+  - "pytest"
+  - "python"
+  - "python3"
+  - "pip"
+  - "pip3"
+  - "ruff"
+  - "mypy"
+  - "node"
+  - "npm"
+  - "npx"
+  - "eslint"
+  - "tsc"
+  - "cargo"
+  - "go"
+  - "git"
+  - "uvicorn"
+  - "ls"
+  - "cat"
+  - "echo"
+  - "df"
+
+# Substrings that mark a command destructive -> blocked in strict mode.
+shell_denylist:
+  - "rm -rf"
+  - "sudo"
+  - "chmod 777"
+  - "push --force"
+  - "push -f"
+  - "mkfs"
+  - "dd if="
+  - ":(){"
+  - "> /dev/"
+
+# Office roles and their tool scopes. Enforced in code, not just prompts.
+roles:
+  tech_lead:
+    contract: "agents/tech_lead.md"
+    tools: [read_file, grep, glob, write_artifact, ask_user]
+  architect:
+    contract: "agents/architect.md"
+    tools: [read_file, grep, glob, web_search, browse, write_artifact]
+  researcher:
+    contract: "agents/researcher.md"
+    tools: [read_file, grep, glob, web_search, browse, crawl, write_artifact]
+  developer:
+    contract: "agents/developer.md"
+    tools: [read_file, grep, glob, write_file, patch_file, delete_file, run_shell, git]
+  reviewer:
+    contract: "agents/reviewer.md"
+    tools: [read_file, grep, glob, git]
+  qa:
+    contract: "agents/qa.md"
+    tools: [read_file, grep, glob, run_shell, check_lints]
+  designer:
+    contract: "agents/designer.md"
+    tools: [generate_image, write_artifact]
+  scribe:
+    contract: "agents/scribe.md"
+    tools: [write_artifact]

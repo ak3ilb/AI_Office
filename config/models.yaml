@@ -1,0 +1,53 @@
+# Model routing for the AI office.
+# Tuned for Apple M2 Max, 64 GB RAM. Disk is the constraint (Phase A ~16 GB).
+# Pull models with: ollama pull <tag>
+
+hardware_profile:
+  chip: m2_max
+  ram_gb: 64
+  disk_phase: A   # A | B | C -- controls which models are expected
+
+# Ollama server (OpenAI-compatible endpoint at /v1)
+ollama:
+  base_url: "http://localhost:11434"
+  request_timeout_seconds: 300
+  # keep_alive controls how long a model stays resident in RAM after use.
+  keep_alive: "5m"
+
+# Logical role -> Ollama model tag.
+# On 16 GB you would swap; on 64 GB the coder + research models can coexist.
+models:
+  coding: "qwen2.5-coder:7b"      # Phase A. Upgrade to :14b (Phase B) / :32b (Phase C)
+  research: "qwen3:8b"
+  reasoning: "deepseek-r1:14b"    # Phase B only
+  scribe: "phi3.5:3.8b"
+  vision: "llava:7b"              # Phase B only
+  image: "x/flux2-klein:4b"
+
+# Per-office-role -> logical model (see config/office.yaml roles).
+role_models:
+  tech_lead: research
+  architect: research
+  researcher: research
+  developer: coding
+  reviewer: coding
+  qa: coding
+  designer: image
+  scribe: scribe
+
+concurrency:
+  max_loaded_llms: 1             # Phase A. Set to 2 in Phase B (64 GB RAM).
+  parallel_agents: true          # M2 Max: browser + LLM concurrently is fine
+
+web:
+  search_engine: duckduckgo
+  max_crawl_depth: 2
+  max_pages_per_task: 20
+  cache_ttl_hours: 24
+
+browser:
+  tier2_enabled: true
+  tier3_cdp_port: 9222
+  headless: true
+  screenshot_on_navigate: true
+  timeout_seconds: 30
